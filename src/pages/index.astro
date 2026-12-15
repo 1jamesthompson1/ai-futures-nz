@@ -1,0 +1,65 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITUATIONS } from '../data/tree';
+import { url } from '../lib/url';
+---
+
+<BaseLayout>
+  <section class="intro">
+    <div class="container">
+      <h1>Possible paths for Aotearoa in the age of AI</h1>
+      <p class="lead">
+        The tree below starts with three ways global AI progress could unfold. From each one, it branches
+        down into what New Zealand could do.
+      </p>
+    </div>
+  </section>
+
+  <section class="tree-section" aria-labelledby="tree-heading">
+    <div class="container">
+      <div class="section-bar">
+        <h2 id="tree-heading">The tree</h2>
+        <p>Three starting situations. Most branches are still undecided.</p>
+      </div>
+
+      <div class="tree-columns">
+        {
+          SITUATIONS.map((situation) => (
+            <article class={`situation branch-${situation.id}`}>
+              <header class="situation-head">
+                <p class="node-label">Global situation</p>
+                <h3>{situation.title}</h3>
+                <p>{situation.summary}</p>
+              </header>
+
+              <div class="situation-body">
+                <p class="node-label">What New Zealand can do</p>
+                <ul class="branch-list">
+                  {situation.branches.map((branch) => (
+                    <li class:list={['branch', { 'branch--undecided': branch.undecided }]}>
+                      {branch.undecided ? (
+                        <span>{branch.title}</span>
+                      ) : (
+                        <>
+                          <h4>{branch.title}</h4>
+                          <p>{branch.summary}</p>
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </article>
+          ))
+        }
+      </div>
+
+      <p class="tree-footnote">
+        These branches are a first sketch. This is a working map, and most of it is still being thought
+        through. You can read more <a href={url('/about/')}>about the project</a>, or see the{' '}
+        <a href={url('/risks/')}>risks</a> and <a href={url('/actions/')}>actions</a> pages as they take
+        shape.
+      </p>
+    </div>
+  </section>
+</BaseLayout>

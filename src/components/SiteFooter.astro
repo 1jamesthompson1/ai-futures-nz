@@ -1,0 +1,35 @@
+---
+import BrandMark from './BrandMark.astro';
+import { SITE } from '../consts';
+import { url } from '../lib/url';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <a class="brand" href={url('/')} aria-label="AI Futures NZ — home">
+          <BrandMark />
+          <span class="brand-name">AI Futures <span>NZ</span></span>
+        </a>
+        <p class="footer-desc">
+          A working map of possible AI futures for Aotearoa New Zealand, and the home of the NZ-2029
+          project.
+        </p>
+      </div>
+      <nav class="footer-nav" aria-label="Footer">
+        <a href={url('/')}>The tree</a>
+        <a href={url('/about/')}>About</a>
+        <a href={url('/risks/')}>Risks</a>
+        <a href={url('/actions/')}>Actions</a>
+        <a href={SITE.github} target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+    <div class="footer-bottom">
+      <span>© {year} AI Futures NZ</span>
+      <span>Still under construction.</span>
+    </div>
+  </div>
+</footer>

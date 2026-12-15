@@ -1,0 +1,35 @@
+---
+import BrandMark from './BrandMark.astro';
+import { stripBase, url } from '../lib/url';
+
+interface Props {
+  currentPath: string;
+}
+
+const path = stripBase(Astro.props.currentPath);
+
+const navItems = [
+  { label: 'The tree', href: url('/'), active: path === '/' },
+  { label: 'About', href: url('/about/'), active: path === '/about' },
+  { label: 'Risks', href: url('/risks/'), active: path === '/risks' },
+  { label: 'Actions', href: url('/actions/'), active: path === '/actions' },
+];
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href={url('/')} aria-label="AI Futures NZ — home">
+      <BrandMark />
+      <span class="brand-name">AI Futures <span>NZ</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Primary">
+      {
+        navItems.map((item) => (
+          <a href={item.href} aria-current={item.active ? 'page' : undefined}>
+            {item.label}
+          </a>
+        ))
+      }
+    </nav>
+  </div>
+</header>
