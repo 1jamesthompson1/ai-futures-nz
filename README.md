@@ -3,7 +3,8 @@
 A small static website mapping possible AI futures for Aotearoa New Zealand, and the home of the
 NZ-2029 project (a New Zealand counterpart to AI-2027, AI-2040 and Europe-2031).
 
-Live site: <https://1jamesthompson1.github.io/ai-futures-nz/>
+Live site: <https://james.sjhl.nz/ai-futures-nz/>
+(the `1jamesthompson1.github.io/ai-futures-nz/` URL redirects here because the user Pages site has a custom domain).
 
 ## What's on the site
 
@@ -67,5 +68,6 @@ Pushing to `main` (or running the **Deploy to GitHub Pages** workflow manually) 
 deploys `dist/` to GitHub Pages.
 
 The site is served from the project subpath `/ai-futures-nz/`, so `site` and `base` are set in
-`astro.config.mjs` and internal links go through the `url()` helper in `src/lib/url.ts`. If a custom
-domain is added later, update those two values.
+`astro.config.mjs` and internal links go through the `url()` helper in `src/lib/url.ts`. `site`
+points at the custom domain `https://james.sjhl.nz`, which is configured on the user Pages site. If
+the domain or repo name changes, update those two values and `README.md`.
