@@ -8,8 +8,9 @@ Live site: <https://james.sjhl.nz/ai-futures-nz/>
 
 ## What's on the site
 
-- **The tree** (`/`) — starts with three global situations and branches down into what New Zealand
-  could do in each. Most branches are still undecided.
+- **The tree** (`/`) — starts with three global situations: Progress halts, Progress slows down and
+  Progress has rapid take-off. What New Zealand can do in each is still undecided, so no branches
+  are shown yet.
 - **About** (`/about/`) — the motivation behind the project, with notes and sources.
 - **Risks** (`/risks/`) — placeholder for a working list of risks.
 - **Actions** (`/actions/`) — placeholder for the actions New Zealand could take.
@@ -18,15 +19,14 @@ Every page carries a yellow-and-black construction banner at the top while the s
 
 ## Editing the tree
 
-The three situations and their branches live in [`src/data/tree.ts`](src/data/tree.ts). Each
-situation has a title, a one-line summary and a list of branches. Branches with `undecided: true` are
-rendered as dashed "more branches to be mapped" placeholders.
+The three starting situations live in [`src/data/tree.ts`](src/data/tree.ts). Each has a title and a
+one-line summary. Branches have deliberately not been added yet, because none have been decided.
 
-The tree is a plain top-down layout:
+The tree is a plain layout:
 
 - three columns on desktop, one under another on narrow screens;
 - no JavaScript and no diagram library;
-- the line and twig connectors are drawn with CSS in `src/styles/global.css`.
+- all styling is in `src/styles/global.css`.
 
 ## Development
 
@@ -49,7 +49,7 @@ JavaScript shipped to the browser.
 public/favicon.svg             Logo mark used as the favicon
 src/
   components/                  Header, footer, construction banner, logo mark
-  data/tree.ts                 The three global situations and their branches
+  data/tree.ts                 The three global situations
   layouts/BaseLayout.astro     HTML shell, metadata, fonts
   lib/url.ts                   Base-path-aware URL helpers
   pages/
