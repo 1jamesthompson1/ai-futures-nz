@@ -12,16 +12,18 @@ export const SITUATIONS: GlobalSituation[] = [
   {
     id: 'halts',
     title: 'Progress halts',
-    summary: 'Frontier AI progress stalls or plateaus before transformative systems arrive.',
+    summary:
+      'Frontier AI progress stalls — because of moratoriums, a financial collapse or simply unsuccessful technological development.',
   },
   {
     id: 'slows',
     title: 'Progress slows down',
-    summary: 'Progress continues, but slowly enough for institutions to adapt.',
+    summary:
+      'Progress slows because of weaker versions of those same forces, leaving many years to adapt.',
   },
   {
     id: 'takeoff',
     title: 'Progress has rapid take-off',
-    summary: 'Capability accelerates faster than institutions can respond.',
+    summary: 'A significant explosion of capabilities happens within a few years.',
   },
 ];
