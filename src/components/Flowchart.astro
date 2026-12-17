@@ -1,0 +1,707 @@
+---
+import type { CanvasTreeEdge, CanvasTreeNode } from '../lib/canvas';
+import FlowNode from './FlowNode.astro';
+
+interface Props {
+  nodes: CanvasTreeNode[];
+  edges: CanvasTreeEdge[];
+}
+
+const { nodes, edges } = Astro.props;
+---
+
+<div class="flowchart" data-flowchart>
+  <svg class="flow-edges" aria-hidden="true">
+    <defs>
+      <marker
+        id="flow-arrow"
+        viewBox="0 0 10 10"
+        refX="9"
+        refY="5"
+        markerWidth="7"
+        markerHeight="7"
+        orient="auto"
+      >
+        <path class="flow-arrow-head" d="M 0 0 L 10 5 L 0 10 z"></path>
+      </marker>
+      <marker
+        id="flow-arrow-active"
+        viewBox="0 0 10 10"
+        refX="9"
+        refY="5"
+        markerWidth="7"
+        markerHeight="7"
+        orient="auto"
+      >
+        <path class="flow-arrow-head-active" d="M 0 0 L 10 5 L 0 10 z"></path>
+      </marker>
+    </defs>
+    {
+      edges.map((edge) => (
+        <g
+          class="flow-edge-group"
+          data-edge-id={edge.id}
+          data-from={edge.fromNode}
+          data-to={edge.toNode}
+        >
+          <path class="flow-edge" marker-end="url(#flow-arrow)" />
+          <path class="flow-edge-hit" />
+        </g>
+      ))
+    }
+  </svg>
+
+  <div class="flow-nodes">
+    {
+      nodes.map((node) => (
+        <FlowNode node={node} />
+      ))
+    }
+  </div>
+
+  <div class="flow-edge-labels">
+    {
+      edges.map((edge) =>
+        edge.label ? (
+          <p
+            class="flow-edge-label"
+            data-edge-id={edge.id}
+            data-from={edge.fromNode}
+            data-to={edge.toNode}
+            tabindex="0"
+          >
+            {edge.label}
+          </p>
+        ) : null,
+      )
+    }
+  </div>
+</div>
+
+<script>
+  import dagre from '@dagrejs/dagre';
+
+  type Point = { x: number; y: number };
+  type Rect = {
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+    cx: number;
+  };
+
+  function simplifyPoints(points: Point[]): Point[] {
+    const result: Point[] = [];
+    for (const point of points) {
+      const last = result[result.length - 1];
+      if (!last || Math.hypot(point.x - last.x, point.y - last.y) > 0.5) {
+        result.push(point);
+      }
+    }
+    return result;
+  }
+
+  function roundedPath(rawPoints: Point[], radius = 12): string {
+    const points = simplifyPoints(rawPoints);
+    if (points.length === 0) return '';
+    if (points.length === 1) return `M ${points[0].x} ${points[0].y}`;
+
+    let d = `M ${points[0].x} ${points[0].y}`;
+    for (let index = 1; index < points.length - 1; index++) {
+      const previous = points[index - 1];
+      const current = points[index];
+      const next = points[index + 1];
+
+      const inLength = Math.hypot(current.x - previous.x, current.y - previous.y);
+      const outLength = Math.hypot(next.x - current.x, next.y - current.y);
+      const corner = Math.min(radius, inLength / 2, outLength / 2);
+      if (corner < 0.5) {
+        d += ` L ${current.x} ${current.y}`;
+        continue;
+      }
+
+      const before = {
+        x: current.x + ((previous.x - current.x) / inLength) * corner,
+        y: current.y + ((previous.y - current.y) / inLength) * corner,
+      };
+      const after = {
+        x: current.x + ((next.x - current.x) / outLength) * corner,
+        y: current.y + ((next.y - current.y) / outLength) * corner,
+      };
+      d += ` L ${before.x} ${before.y} Q ${current.x} ${current.y} ${after.x} ${after.y}`;
+    }
+
+    const last = points[points.length - 1];
+    d += ` L ${last.x} ${last.y}`;
+    return d;
+  }
+
+  function segmentHitsRect(a: Point, b: Point, rect: Rect, padding = 6) {
+    const minX = Math.min(a.x, b.x);
+    const maxX = Math.max(a.x, b.x);
+    const minY = Math.min(a.y, b.y);
+    const maxY = Math.max(a.y, b.y);
+    return (
+      maxX >= rect.left - padding &&
+      minX <= rect.right + padding &&
+      maxY >= rect.top - padding &&
+      minY <= rect.bottom + padding
+    );
+  }
+
+  function pathHitsRect(points: Point[], rect: Rect, padding = 6) {
+    for (let index = 1; index < points.length; index++) {
+      if (segmentHitsRect(points[index - 1], points[index], rect, padding)) return true;
+    }
+    return false;
+  }
+
+  function pointAlong(points: Point[], fraction: number): Point {
+    const simplified = simplifyPoints(points);
+    let total = 0;
+    const lengths: number[] = [];
+    for (let index = 1; index < simplified.length; index++) {
+      const length = Math.hypot(
+        simplified[index].x - simplified[index - 1].x,
+        simplified[index].y - simplified[index - 1].y,
+      );
+      lengths.push(length);
+      total += length;
+    }
+    if (total === 0) return simplified[0];
+
+    let remaining = total * fraction;
+    for (let index = 1; index < simplified.length; index++) {
+      const length = lengths[index - 1];
+      if (remaining <= length) {
+        const ratio = length === 0 ? 0 : remaining / length;
+        return {
+          x: simplified[index - 1].x + (simplified[index].x - simplified[index - 1].x) * ratio,
+          y: simplified[index - 1].y + (simplified[index].y - simplified[index - 1].y) * ratio,
+        };
+      }
+      remaining -= length;
+    }
+    return simplified[simplified.length - 1];
+  }
+
+  function labelCandidates(points: Point[]): Point[] {
+    const simplified = simplifyPoints(points);
+    const verticalSegments: Array<{ x: number; y1: number; y2: number }> = [];
+    const horizontalSegments: Array<{ y: number; x1: number; x2: number }> = [];
+
+    for (let index = 1; index < simplified.length; index++) {
+      const a = simplified[index - 1];
+      const b = simplified[index];
+      if (Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) >= 1) {
+        verticalSegments.push({ x: a.x, y1: Math.min(a.y, b.y), y2: Math.max(a.y, b.y) });
+      } else if (Math.abs(a.y - b.y) < 0.5 && Math.abs(a.x - b.x) >= 1) {
+        horizontalSegments.push({ y: a.y, x1: Math.min(a.x, b.x), x2: Math.max(a.x, b.x) });
+      }
+    }
+
+    const candidates: Point[] = [];
+
+    for (const segment of [...verticalSegments].reverse()) {
+      const height = segment.y2 - segment.y1;
+      if (height < 12) continue;
+      const middle = (segment.y1 + segment.y2) / 2;
+      const maxOffset = Math.max(0, height / 2 - 6);
+      candidates.push({ x: segment.x, y: middle });
+      for (let offset = 8; offset <= maxOffset + 0.01; offset += 8) {
+        candidates.push({ x: segment.x, y: middle - offset });
+        candidates.push({ x: segment.x, y: middle + offset });
+      }
+    }
+
+    for (const segment of [...horizontalSegments].reverse()) {
+      const width = segment.x2 - segment.x1;
+      if (width < 20) continue;
+      const middle = (segment.x1 + segment.x2) / 2;
+      const maxOffset = Math.max(0, width / 2 - 6);
+      candidates.push({ x: middle, y: segment.y });
+      for (let offset = 12; offset <= maxOffset + 0.01; offset += 12) {
+        candidates.push({ x: middle - offset, y: segment.y });
+        candidates.push({ x: middle + offset, y: segment.y });
+      }
+    }
+
+    if (candidates.length === 0) candidates.push(pointAlong(points, 0.5));
+    return candidates;
+  }
+
+  function overlapArea(a: Rect, b: Rect, margin = 0) {
+    const width = Math.min(a.right, b.right) - Math.max(a.left, b.left) + margin;
+    const height = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) + margin;
+    return width > 0 && height > 0 ? width * height : 0;
+  }
+
+  function layoutFlowchart(root: HTMLElement) {
+    const svg = root.querySelector<SVGSVGElement>('.flow-edges');
+    const scrollBox = root.parentElement;
+    if (!svg || !scrollBox) return;
+
+    const nodeElements = [...root.querySelectorAll<HTMLElement>('.flow-nodes [data-node-id]')];
+    const groups = [...root.querySelectorAll<SVGGElement>('.flow-edge-group')];
+    const labels = new Map<string, HTMLElement>();
+    for (const label of root.querySelectorAll<HTMLElement>('.flow-edge-label')) {
+      const id = label.dataset.edgeId;
+      if (id) labels.set(id, label);
+    }
+
+    const nodeSizes = new Map<string, { width: number; height: number }>();
+    for (const element of nodeElements) {
+      const id = element.dataset.nodeId;
+      if (!id) continue;
+      nodeSizes.set(id, { width: element.offsetWidth, height: element.offsetHeight });
+    }
+
+    const labelSizes = new Map<string, { width: number; height: number }>();
+    for (const [id, label] of labels) {
+      labelSizes.set(id, { width: label.offsetWidth, height: label.offsetHeight });
+    }
+
+    const scrollStyle = getComputedStyle(scrollBox);
+    const availableWidth = Math.max(
+      0,
+      scrollBox.clientWidth -
+        parseFloat(scrollStyle.paddingLeft || '0') -
+        parseFloat(scrollStyle.paddingRight || '0'),
+    );
+    const isNarrow = window.matchMedia('(max-width: 720px)').matches;
+
+    function buildGraph(config: {
+      nodesep: number;
+      edgesep: number;
+      ranksep: number;
+      labelWidthCap: number;
+    }) {
+      const graph = new dagre.graphlib.Graph({ multigraph: true });
+      graph.setGraph({
+        rankdir: 'TB',
+        nodesep: config.nodesep,
+        ranksep: config.ranksep,
+        edgesep: config.edgesep,
+        marginx: 12,
+        marginy: 12,
+      });
+      graph.setDefaultEdgeLabel(() => ({}));
+
+      for (const [id, size] of nodeSizes) graph.setNode(id, size);
+      for (const group of groups) {
+        const edgeId = group.dataset.edgeId ?? '';
+        const from = group.dataset.from ?? '';
+        const to = group.dataset.to ?? '';
+        const labelSize = labelSizes.get(edgeId);
+        graph.setEdge(
+          from,
+          to,
+          labelSize
+            ? {
+                width: Math.min(labelSize.width, config.labelWidthCap),
+                height: labelSize.height,
+              }
+            : {},
+          edgeId,
+        );
+      }
+
+      dagre.layout(graph);
+      return graph;
+    }
+
+    const layoutConfigs = [
+      { nodesep: 52, edgesep: 20, ranksep: 78, labelWidthCap: 160 },
+      { nodesep: 42, edgesep: 18, ranksep: 74, labelWidthCap: 120 },
+      { nodesep: 36, edgesep: 16, ranksep: 70, labelWidthCap: 100 },
+      { nodesep: 30, edgesep: 14, ranksep: 66, labelWidthCap: 80 },
+      { nodesep: 24, edgesep: 12, ranksep: 62, labelWidthCap: 60 },
+    ];
+
+    let graph = buildGraph(layoutConfigs[0]);
+    for (let index = 1; index < layoutConfigs.length; index++) {
+      if (isNarrow) break;
+      const currentWidth = graph.graph().width ?? 0;
+      if (currentWidth <= availableWidth) break;
+      graph = buildGraph(layoutConfigs[index]);
+    }
+
+    const graphLabel = graph.graph();
+    const layoutWidth = Math.ceil(graphLabel.width ?? 0);
+    const layoutHeight = Math.ceil(graphLabel.height ?? 0);
+    const rootWidth = Math.max(availableWidth, layoutWidth);
+    const offsetX = Math.max(0, (rootWidth - layoutWidth) / 2);
+
+    root.style.width = `${rootWidth}px`;
+    root.style.height = `${layoutHeight}px`;
+    svg.setAttribute('viewBox', `0 0 ${rootWidth} ${layoutHeight}`);
+
+    const rects = new Map<string, Rect>();
+    for (const element of nodeElements) {
+      const id = element.dataset.nodeId;
+      if (!id) continue;
+      const node = graph.node(id);
+      if (!node) continue;
+      const left = offsetX + node.x - node.width / 2;
+      const top = node.y - node.height / 2;
+      element.style.position = 'absolute';
+      element.style.left = `${left}px`;
+      element.style.top = `${top}px`;
+      element.style.width = `${node.width}px`;
+      rects.set(id, {
+        left,
+        right: left + node.width,
+        top,
+        bottom: top + node.height,
+        cx: left + node.width / 2,
+      });
+    }
+
+    const sourceCounts = new Map<string, number>();
+    const targetCounts = new Map<string, number>();
+    for (const group of groups) {
+      const from = group.dataset.from ?? '';
+      const to = group.dataset.to ?? '';
+      sourceCounts.set(from, (sourceCounts.get(from) ?? 0) + 1);
+      targetCounts.set(to, (targetCounts.get(to) ?? 0) + 1);
+    }
+    const sourceIndex = new Map<string, number>();
+    const targetIndex = new Map<string, number>();
+
+    function portOffset(index: number, count: number, rect: Rect) {
+      if (count <= 1) return 0;
+      const offset = (index - (count - 1) / 2) * 40;
+      const maxOffset = (rect.right - rect.left) / 2 - 36;
+      return Math.max(-maxOffset, Math.min(maxOffset, offset));
+    }
+
+    type LabelState = {
+      edgeId: string;
+      label: HTMLElement;
+      candidates: Point[];
+      position: Point;
+      rect: Rect;
+      halfWidth: number;
+      halfHeight: number;
+    };
+
+    const labelStates = new Map<string, LabelState>();
+
+    function rectFor(state: LabelState, position: Point): Rect {
+      return {
+        left: position.x - state.halfWidth,
+        right: position.x + state.halfWidth,
+        top: position.y - state.halfHeight,
+        bottom: position.y + state.halfHeight,
+        cx: position.x,
+      };
+    }
+
+    function labelPenalty(rect: Rect, edgeId: string) {
+      let penalty = 0;
+      if (
+        rect.left < 6 ||
+        rect.right > rootWidth - 6 ||
+        rect.top < 6 ||
+        rect.bottom > layoutHeight - 6
+      ) {
+        penalty += 1_000_000;
+      }
+      for (const nodeRect of rects.values()) {
+        const area = overlapArea(rect, nodeRect, 10);
+        if (area > 0) penalty += 1_000_000 + area;
+      }
+      for (const other of labelStates.values()) {
+        if (other.edgeId === edgeId) continue;
+        const area = overlapArea(rect, other.rect, 8);
+        if (area > 0) penalty += 100_000 + area;
+      }
+      return penalty;
+    }
+
+    for (const group of groups) {
+      const edgeId = group.dataset.edgeId ?? '';
+      const fromId = group.dataset.from ?? '';
+      const toId = group.dataset.to ?? '';
+      const from = rects.get(fromId);
+      const to = rects.get(toId);
+      const edgePath = group.querySelector<SVGPathElement>('.flow-edge');
+      const hitPath = group.querySelector<SVGPathElement>('.flow-edge-hit');
+      if (!from || !to || !edgePath || !hitPath) continue;
+
+      const fromOrder = sourceIndex.get(fromId) ?? 0;
+      sourceIndex.set(fromId, fromOrder + 1);
+      const toOrder = targetIndex.get(toId) ?? 0;
+      targetIndex.set(toId, toOrder + 1);
+
+      const start = {
+        x: from.cx + portOffset(fromOrder, sourceCounts.get(fromId) ?? 1, from),
+        y: from.bottom,
+      };
+      const end = {
+        x: to.cx + portOffset(toOrder, targetCounts.get(toId) ?? 1, to),
+        y: to.top - 4,
+      };
+
+      const simplePoints: Point[] =
+        Math.abs(start.x - end.x) < 2
+          ? [start, end]
+          : (() => {
+              const midY = (start.y + end.y) / 2;
+              return [start, { x: start.x, y: midY }, { x: end.x, y: midY }, end];
+            })();
+
+      const obstacleRects: Rect[] = [];
+      for (const [id, rect] of rects) {
+        if (id === fromId || id === toId) continue;
+        if (rect.top >= start.y - 1 && rect.bottom <= end.y + 1) {
+          obstacleRects.push(rect);
+        }
+      }
+
+      const blocked =
+        obstacleRects.length > 0 &&
+        obstacleRects.some((rect) => pathHitsRect(simplePoints, rect, 8));
+
+      let points: Point[];
+      if (!blocked) {
+        points = simplePoints;
+      } else {
+        const minLeft = Math.min(...obstacleRects.map((rect) => rect.left));
+        const maxRight = Math.max(...obstacleRects.map((rect) => rect.right));
+        const top = Math.min(...obstacleRects.map((rect) => rect.top));
+        const bottom = Math.max(...obstacleRects.map((rect) => rect.bottom));
+
+        const leftChannel = Math.max(20, minLeft - 36);
+        const rightChannel = Math.min(rootWidth - 20, maxRight + 36);
+        const leftCost = Math.abs(start.x - leftChannel) + Math.abs(end.x - leftChannel);
+        const rightCost = Math.abs(start.x - rightChannel) + Math.abs(end.x - rightChannel);
+        const center = (minLeft + maxRight) / 2;
+        const preferRight = end.x >= center;
+        let channelX: number;
+        if (Math.abs(leftCost - rightCost) < 4) {
+          channelX = preferRight ? rightChannel : leftChannel;
+        } else {
+          channelX = leftCost < rightCost ? leftChannel : rightChannel;
+        }
+
+        const firstY = (start.y + top) / 2;
+        const lastY = (bottom + end.y) / 2;
+        points = [
+          start,
+          { x: start.x, y: firstY },
+          { x: channelX, y: firstY },
+          { x: channelX, y: lastY },
+          { x: end.x, y: lastY },
+          end,
+        ];
+      }
+
+      const pathData = roundedPath(points);
+      edgePath.setAttribute('d', pathData);
+      hitPath.setAttribute('d', pathData);
+
+      const label = labels.get(edgeId);
+      if (label) {
+        const candidates = labelCandidates(points);
+        const initialPosition = candidates[0];
+        const state: LabelState = {
+          edgeId,
+          label,
+          candidates,
+          position: initialPosition,
+          rect: { left: 0, right: 0, top: 0, bottom: 0, cx: initialPosition.x },
+          halfWidth: label.offsetWidth / 2,
+          halfHeight: label.offsetHeight / 2,
+        };
+        state.rect = rectFor(state, initialPosition);
+        labelStates.set(edgeId, state);
+      }
+    }
+
+    const placedLabels: Array<{ edgeId: string; rect: Rect }> = [];
+    for (const state of labelStates.values()) {
+      let chosenPosition = state.candidates[0];
+      let chosenRect = rectFor(state, chosenPosition);
+      let bestPenalty = Number.POSITIVE_INFINITY;
+
+      for (const position of state.candidates) {
+        const rect = rectFor(state, position);
+        let penalty = 0;
+        if (
+          rect.left < 6 ||
+          rect.right > rootWidth - 6 ||
+          rect.top < 6 ||
+          rect.bottom > layoutHeight - 6
+        ) {
+          penalty += 1_000_000;
+        }
+        for (const nodeRect of rects.values()) {
+          const area = overlapArea(rect, nodeRect, 10);
+          if (area > 0) penalty += 1_000_000 + area;
+        }
+        for (const placed of placedLabels) {
+          const area = overlapArea(rect, placed.rect, 8);
+          if (area > 0) penalty += 100_000 + area;
+        }
+
+        if (penalty === 0) {
+          chosenPosition = position;
+          chosenRect = rect;
+          break;
+        }
+        if (penalty < bestPenalty) {
+          bestPenalty = penalty;
+          chosenPosition = position;
+          chosenRect = rect;
+        }
+      }
+
+      state.position = chosenPosition;
+      state.rect = chosenRect;
+      placedLabels.push({ edgeId: state.edgeId, rect: chosenRect });
+    }
+
+    for (let pass = 0; pass < 5; pass++) {
+      let changed = false;
+      for (const state of labelStates.values()) {
+        const currentPenalty = labelPenalty(state.rect, state.edgeId);
+        let bestPosition = state.position;
+        let bestRect = state.rect;
+        let bestPenalty = currentPenalty;
+
+        for (const position of state.candidates) {
+          const rect = rectFor(state, position);
+          const penalty = labelPenalty(rect, state.edgeId);
+          if (penalty < bestPenalty - 0.01) {
+            bestPenalty = penalty;
+            bestPosition = position;
+            bestRect = rect;
+            if (penalty === 0) break;
+          }
+        }
+
+        if (bestRect !== state.rect) {
+          state.position = bestPosition;
+          state.rect = bestRect;
+          changed = true;
+        }
+      }
+      if (!changed) break;
+    }
+
+    for (const state of labelStates.values()) {
+      state.label.style.left = `${state.position.x}px`;
+      state.label.style.top = `${state.position.y}px`;
+    }
+
+    root.classList.add('is-ready');
+  }
+
+  function setupInteractions(root: HTMLElement) {
+    const nodeById = new Map<string, HTMLElement>();
+    for (const element of root.querySelectorAll<HTMLElement>('.flow-nodes [data-node-id]')) {
+      const id = element.dataset.nodeId;
+      if (id) nodeById.set(id, element);
+    }
+
+    const groupsById = new Map<string, SVGGElement>();
+    for (const group of root.querySelectorAll<SVGGElement>('.flow-edge-group')) {
+      const id = group.dataset.edgeId;
+      if (id) groupsById.set(id, group);
+    }
+
+    const labelsById = new Map<string, HTMLElement>();
+    for (const label of root.querySelectorAll<HTMLElement>('.flow-edge-label')) {
+      const id = label.dataset.edgeId;
+      if (id) labelsById.set(id, label);
+    }
+
+    let activeId: string | null = null;
+
+    function setActive(edgeId: string | null) {
+      if (edgeId === activeId) return;
+      if (activeId) {
+        groupsById.get(activeId)?.classList.remove('is-active');
+        labelsById.get(activeId)?.classList.remove('is-active');
+        const previous = groupsById.get(activeId);
+        if (previous) {
+          for (const nodeId of [previous.dataset.from, previous.dataset.to]) {
+            if (nodeId) nodeById.get(nodeId)?.classList.remove('is-linked');
+          }
+        }
+      }
+
+      activeId = edgeId;
+      root.classList.toggle('has-active-edge', Boolean(edgeId));
+
+      for (const group of groupsById.values()) {
+        const edge = group.querySelector<SVGPathElement>('.flow-edge');
+        if (edge) {
+          edge.setAttribute('marker-end', group === (edgeId ? groupsById.get(edgeId) : null)
+            ? 'url(#flow-arrow-active)'
+            : 'url(#flow-arrow)');
+        }
+      }
+
+      if (edgeId) {
+        const group = groupsById.get(edgeId);
+        group?.classList.add('is-active');
+        labelsById.get(edgeId)?.classList.add('is-active');
+        if (group) {
+          for (const nodeId of [group.dataset.from, group.dataset.to]) {
+            if (nodeId) nodeById.get(nodeId)?.classList.add('is-linked');
+          }
+        }
+      }
+    }
+
+    function edgeIdFromEvent(event: Event) {
+      const target = event.target;
+      if (!(target instanceof Element)) return null;
+      const found = target.closest('[data-edge-id]');
+      if (!found || !root.contains(found)) return null;
+      return found instanceof HTMLElement || found instanceof SVGElement
+        ? found.dataset.edgeId ?? null
+        : null;
+    }
+
+    root.addEventListener('pointerover', (event) => {
+      setActive(edgeIdFromEvent(event));
+    });
+
+    root.addEventListener('pointerout', (event) => {
+      const current = edgeIdFromEvent(event);
+      if (!current) return;
+      const related = event.relatedTarget;
+      if (related instanceof Element) {
+        const next = related.closest('[data-edge-id]');
+        if (next && root.contains(next) && (next as HTMLElement).dataset.edgeId === current) return;
+      }
+      setActive(null);
+    });
+
+    root.addEventListener('focusin', (event) => {
+      const edgeId = edgeIdFromEvent(event);
+      if (edgeId) setActive(edgeId);
+    });
+
+    root.addEventListener('focusout', () => {
+      setActive(null);
+    });
+  }
+
+  const charts = document.querySelectorAll<HTMLElement>('[data-flowchart]');
+  for (const root of charts) {
+    setupInteractions(root);
+    const draw = () => requestAnimationFrame(() => layoutFlowchart(root));
+    draw();
+    const observer = new ResizeObserver(draw);
+    observer.observe(root);
+    observer.observe(root.parentElement ?? root);
+    window.addEventListener('resize', draw);
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(draw);
+    }
+  }
+</script>

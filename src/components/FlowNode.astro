@@ -1,0 +1,23 @@
+---
+import type { CanvasTreeNode } from '../lib/canvas';
+import { renderMarkdown } from '../lib/markdown';
+
+interface Props {
+  node: CanvasTreeNode;
+}
+
+const { node } = Astro.props;
+const renderedBody = node.body ? await renderMarkdown(node.body, node.id) : '';
+---
+
+<article
+  class:list={['flow-node', `branch-${node.id}`, node.body && 'flow-node--with-notes']}
+  data-node-id={node.id}
+>
+  <header class="situation-head">
+    <p class="node-label">{node.label}</p>
+    {node.title && <h3>{node.title}</h3>}
+  </header>
+
+  {renderedBody && <div class="situation-notes" set:html={renderedBody} />}
+</article>

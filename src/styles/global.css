@@ -95,6 +95,9 @@ svg {
   width: min(100% - 48px, 1120px);
   margin-inline: auto;
 }
+.tree-container {
+  width: min(100% - 32px, 1240px);
+}
 
 .skip-link {
   position: absolute;
@@ -330,43 +333,224 @@ svg {
   font-size: 0.9rem;
 }
 
-.tree-columns {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
-  gap: 40px 32px;
+.flowchart-scroll {
+  overflow-x: auto;
+  padding-bottom: 6px;
 }
 
-.situation {
+.flowchart {
+  position: relative;
+  padding: 0;
+}
+
+.flow-edges {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.flow-edge {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition:
+    stroke 120ms ease,
+    stroke-width 120ms ease,
+    opacity 120ms ease;
+}
+.flow-arrow-head {
+  fill: var(--line-strong);
+}
+.flow-arrow-head-active {
+  fill: var(--green);
+}
+.flow-edge-group {
+  transition: opacity 120ms ease;
+}
+.flow-edge-group.is-active .flow-edge {
+  stroke: var(--green);
+  stroke-width: 3;
+}
+.flow-edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 22;
+  stroke-linecap: round;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.flow-nodes {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+
+.flow-edge-labels {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.flow-edge-label {
+  position: absolute;
+  width: max-content;
+  max-width: 240px;
+  margin: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  pointer-events: auto;
+  transition:
+    opacity 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease,
+    background 120ms ease;
+}
+.flow-edge-label:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.flowchart.is-ready .flow-edge-label {
+  opacity: 1;
+}
+.flowchart.has-active-edge .flow-edge-group:not(.is-active) {
+  opacity: 0.22;
+}
+.flowchart.has-active-edge .flow-edge-label:not(.is-active) {
+  opacity: 0.35;
+}
+.flowchart.has-active-edge .flow-node:not(.is-linked) {
+  opacity: 0.45;
+}
+.flow-edge-label.is-active {
+  border-color: var(--green);
+  background: var(--surface);
+  color: var(--ink);
+  opacity: 1;
+}
+
+.flow-node {
   --situation: var(--ink);
-}
-
-.branch-halts {
-  --situation: var(--halt);
-}
-.branch-slows {
-  --situation: var(--slows);
-}
-.branch-takeoff {
-  --situation: var(--takeoff);
-}
-
-.situation-head {
-  padding: 17px 18px 16px;
+  flex: none;
+  width: 300px;
+  max-width: 100%;
+  min-width: 0;
   border: 1px solid var(--line-strong);
   border-top: 4px solid var(--situation);
   border-radius: 5px;
   background: var(--surface);
+  transition:
+    opacity 120ms ease,
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+.flow-node.is-linked {
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px var(--green);
+}
+
+.situation-head {
+  padding: 15px 17px;
+}
+.flow-node--with-notes .situation-head {
+  padding-bottom: 10px;
 }
 .situation-head h3 {
-  margin-bottom: 6px;
-  font-size: 1.4rem;
-  line-height: 1.18;
+  font-size: 1.22rem;
+  line-height: 1.22;
 }
-.situation-head > p:last-child {
+
+.situation-notes {
+  margin-top: 0;
+  padding: 0 17px 15px;
   color: var(--ink-soft);
-  font-size: 0.92rem;
-  line-height: 1.5;
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+.situation-notes strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.situation-notes p + p,
+.situation-notes ul,
+.situation-notes ol {
+  margin-top: 0.6em;
+}
+.situation-notes ul,
+.situation-notes ol {
+  margin-bottom: 0;
+  padding-left: 1.2em;
+}
+.situation-notes sup {
+  font-size: 0.72em;
+  line-height: 0;
+}
+.situation-notes sup a,
+.situation-notes a[data-footnote-backref] {
+  padding: 0 2px;
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  font-weight: 500;
+  text-decoration: none;
+}
+.situation-notes a[data-footnote-backref] {
+  padding: 0;
+  margin-left: 4px;
+}
+.situation-notes .footnotes {
+  margin-top: 1em;
+  padding-top: 0.8em;
+  border-top: 1px solid var(--line);
+  font-size: 0.92em;
+  line-height: 1.55;
+}
+.situation-notes .footnotes ol {
+  margin: 0;
+  padding-left: 1.4em;
+}
+.situation-notes .footnotes li {
+  margin-bottom: 6px;
+  padding-left: 2px;
+}
+.situation-notes .footnotes li:last-child {
+  margin-bottom: 0;
+}
+.situation-notes .footnotes li p {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+.situation-notes .footnotes li::marker {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+}
+
+.tree-loose {
+  margin-top: 52px;
+}
+.loose-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 28px 32px;
 }
 
 .tree-footnote {
@@ -380,7 +564,8 @@ svg {
 }
 .tree-footnote a,
 .placeholder-body a,
-.prose a {
+.prose a,
+.situation-notes a {
   color: var(--ink);
   font-weight: 500;
   text-decoration: underline;
@@ -390,7 +575,8 @@ svg {
 }
 .tree-footnote a:hover,
 .placeholder-body a:hover,
-.prose a:hover {
+.prose a:hover,
+.situation-notes a:hover {
   text-decoration-color: var(--ink);
 }
 
@@ -674,11 +860,6 @@ svg {
 /* ── Responsive ──────────────────────────────────────────────────────────── */
 
 @media (max-width: 900px) {
-  .tree-columns {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 36px;
-  }
-
   .about-layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -739,6 +920,14 @@ svg {
   }
   .section-bar {
     margin-bottom: 22px;
+  }
+  .flowchart-scroll {
+    margin-inline: -16px;
+    padding-inline: 16px;
+  }
+  .flow-edge-label {
+    max-width: 220px;
+    font-size: 0.75rem;
   }
   .tree-footnote {
     margin-top: 30px;
