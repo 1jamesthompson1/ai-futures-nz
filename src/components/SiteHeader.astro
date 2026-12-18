@@ -11,8 +11,6 @@ const path = stripBase(Astro.props.currentPath);
 const navItems = [
   { label: 'The tree', href: url('/'), active: path === '/' },
   { label: 'About', href: url('/about/'), active: path === '/about' },
-  { label: 'Risks', href: url('/risks/'), active: path === '/risks' },
-  { label: 'Actions', href: url('/actions/'), active: path === '/actions' },
 ];
 ---
 

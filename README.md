@@ -1,9 +1,6 @@
 # AI Futures NZ
 
-A small static website mapping possible AI futures for Aotearoa New Zealand, and the home of the
-NZ-2029 project.
-
-Live site: <https://james.sjhl.nz/ai-futures-nz/>
+Current minimal static site to help working on map of New Zealand futures in regards to AI development.
 
 ## Editing the tree
 

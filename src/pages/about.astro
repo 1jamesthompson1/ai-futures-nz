@@ -1,148 +1,39 @@
 ---
+import { getEntry, render } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { url } from '../lib/url';
+
+const entry = await getEntry('pages', 'about');
+if (!entry) throw new Error('Missing content entry: pages/about');
+
+const { Content } = await render(entry);
+const { title, description, heading, lead } = entry.data;
 ---
 
-<BaseLayout
-  title="About"
-  description="Why AI Futures NZ exists: the motivation behind NZ-2029, a New Zealand response to AI-2027, AI-2040 and Europe-2031."
->
+<BaseLayout title={title} description={description}>
   <section class="page-intro">
     <div class="container">
-      <h1>Why map AI futures for Aotearoa?</h1>
-      <p class="lead">
-        AI is developing faster than our public conversation about it. This site is the beginning of
-        NZ-2029 — a New Zealand counterpart to AI-2027, AI-2040 and Europe-2031 — and an attempt to make
-        the choices in front of us easier to see.
-      </p>
+      <h1>{heading}</h1>
+      <p class="lead">{lead}</p>
     </div>
   </section>
 
   <section class="page-section">
     <div class="container about-layout">
       <article class="prose about-prose">
-        <p class="about-lead">
-          Artificial intelligence may prove more transformative than the industrial revolution — and it
-          is arriving on a much faster timescale. New Zealand cannot slow this global race on its own.
-          But it is not powerless, either.
-        </p>
-
-        <h2 id="stakes">A race with enormous stakes</h2>
-        <p>
-          The development of AI is potentially more transformative than the industrial revolution, and
-          it is happening far faster. The industrial revolution took roughly 200 years to replace human
-          muscle; if current timelines hold, AI could begin to replace human cognitive work in the span
-          of a few years.<sup><a href="#fn-timelines" id="fnref-timelines">1</a></sup>
-        </p>
-        <p>
-          The creation of this technology is being spearheaded by for-profit organisations — frontier
-          labs — competing under race conditions, where being first matters enormously because the
-          winner takes all.<sup><a href="#fn-race" id="fnref-race">2</a></sup> That dynamic is unlikely
-          to produce a positive future by default. There is a significant probability of catastrophic or
-          existential outcomes.<sup><a href="#fn-risks" id="fnref-risks">3</a></sup>
-        </p>
-
-        <h2 id="changing-course">What would it take to change course?</h2>
-        <p>
-          Changing path means confronting both technical problems — alignment, loss of control — and
-          geopolitical ones, including power concentration and the gradual disempowerment of people and
-          states.
-        </p>
-        <p>
-          Mitigating these risks would require frontier labs to take actions that are not in their own
-          short-term interest: slowing down, spending more resources on safety efforts and restricting
-          access. That requires collective action and coordination. No single lab's choices will
-          meaningfully change the path on their own. The institutions that govern AI development need to
-          support only the creation of AI in a safe manner.
-        </p>
-        <p>
-          Because AI development is globally dispersed, that coordination has to be global. Which is
-          where a small country can matter more than its size suggests.
-        </p>
-
-        <h2 id="small-country">Small countries can have outsized influence</h2>
-        <p>
-          Global coordination is not just a constraint on smaller countries; it is also an opening.
-          Smaller countries have repeatedly helped shape international norms out of proportion to their
-          size or power — Vanuatu's push for climate law before the International Court of Justice, or
-          the ICRC's role in creating the laws of war.<sup><a href="#fn-influence" id="fnref-influence">4</a></sup>
-        </p>
-        <p>
-          New Zealand has its own record of trend-setting: women's suffrage, the nuclear-free policy,
-          the Christchurch Call and the COVID-19 lockdowns. Influence can also come from being a place
-          where others meet and coordinate, as Switzerland has been. On AI, Aotearoa could be an advocate
-          for safety and a potential middle ground between major AI powers — helping to mediate
-          diplomatic pauses and de-escalation.
-        </p>
-
-        <h2 id="the-gap">The gap in Aotearoa</h2>
-        <p>
-          Unfortunately, New Zealand is broadly unaware of both the risks of AI and its own potential
-          influence. Changing that requires input at three levels: public, expert and political.
-        </p>
-        <p>
-          Some of the work is already underway. Good Ancestors is doing policy research, AI Safety
-          Aotearoa is building public awareness and AI Safety ANZ is doing field-building across
-          Australia and New Zealand. Yet more can be done.<sup><a href="#fn-work" id="fnref-work">5</a></sup>
-        </p>
-
-        <h2 id="two-gaps">Two gaps: coordination and effective informing</h2>
-        <p>
-          This project responds to two gaps: coordination and effective informing. Informing through
-          storytelling is a useful way to highlight and explore conceptual ideas without the reader
-          having to put much effort into parsing them first.
-        </p>
-        <p>
-          That is the role NZ-2029 is meant to play. By turning the branches on the tree into scenarios,
-          it aims to make the stakes tangible — and to help build the shared understanding that
-          coordination depends on. From there, New Zealand can do more than join the table: it can act
-          as an advocate for AI safety work and as a potential middle ground between AI powers,
-          mediating diplomatic pauses and de-escalation.
-        </p>
-        <p>
-          New Zealand has a few courses of action that can establish local best practice at home while
-          giving that international voice credibility. Mapping those options is what this site sets out
-          to do — starting with the tree, and growing into documented risks and actions.
-        </p>
-
-        <section class="footnotes" aria-labelledby="notes-title">
-          <h2 class="footnotes-heading" id="notes-title">Notes &amp; sources</h2>
-          <ol>
-            <li id="fn-timelines">
-              <p>AI Futures Project, <a href="https://blog.aifutures.org/p/q35-timelines-update-looks-like-the" target="_blank" rel="noopener noreferrer">“Q3.5 Timelines Update: Looks Like the Intelligence Explosion Will Happen in 2027 After All”</a>. <a class="footnote-back" href="#fnref-timelines" aria-label="Back to text">↩</a></p>
-            </li>
-            <li id="fn-race">
-              <p>A race condition here means a situation where the winner takes all, so being first becomes exceedingly important. <a class="footnote-back" href="#fnref-race" aria-label="Back to text">↩</a></p>
-            </li>
-            <li id="fn-risks">
-              <p>See <a href="https://en.wikipedia.org/wiki/If_Anyone_Builds_It,_Everyone_Dies" target="_blank" rel="noopener noreferrer">If Anyone Builds It, Everyone Dies</a> (Wikipedia overview) and the <a href="https://internationalaisafetyreport.org/publication/international-ai-safety-report-2026" target="_blank" rel="noopener noreferrer">International AI Safety Report 2026</a>, which assesses the severe risks posed by advanced AI. <a class="footnote-back" href="#fnref-risks" aria-label="Back to text">↩</a></p>
-            </li>
-            <li id="fn-influence">
-              <p>See the <a href="https://www.vanuatuicj.com/" target="_blank" rel="noopener noreferrer">Vanuatu ICJ Initiative</a> on climate change, and the <a href="https://www.icrc.org/en" target="_blank" rel="noopener noreferrer">International Committee of the Red Cross</a>, which has helped develop and uphold the laws of war. <a class="footnote-back" href="#fnref-influence" aria-label="Back to text">↩</a></p>
-            </li>
-            <li id="fn-work">
-              <p><a href="https://www.goodancestors.org.nz/" target="_blank" rel="noopener noreferrer">Good Ancestors</a> (policy research), <a href="https://www.aisafetyaotearoa.org/" target="_blank" rel="noopener noreferrer">AI Safety Aotearoa</a> (public awareness) and <a href="https://www.aisafetyanz.com.au/" target="_blank" rel="noopener noreferrer">AI Safety ANZ</a> (field-building across Australia and New Zealand). <a class="footnote-back" href="#fnref-work" aria-label="Back to text">↩</a></p>
-            </li>
-          </ol>
-        </section>
+        <Content />
       </article>
 
       <aside class="about-aside" aria-label="Project details">
         <div class="side-block">
-          <p class="node-label">Project snapshot</p>
-          <p>A New Zealand counterpart to <a href="https://ai-2027.com/" target="_blank" rel="noopener noreferrer">AI-2027</a>, <a href="https://ai-2040.com/" target="_blank" rel="noopener noreferrer">AI-2040</a> and <a href="https://europe2031.ai/" target="_blank" rel="noopener noreferrer">Europe 2031</a>: an attempt to map the paths, risks and choices ahead.</p>
-          <ul class="side-status">
-            <li><a href={url('/')}>The tree</a><span>Live</span></li>
-            <li><a href={url('/risks/')}>Risks</a><span>In progress</span></li>
-            <li><a href={url('/actions/')}>Actions</a><span>In progress</span></li>
-          </ul>
-        </div>
-
-        <div class="side-block">
-          <p class="node-label">A note on the map</p>
+          <h2>Project details</h2>
+          <dl>
+            <dt>Author</dt>
+            <dd><a href="https://james.sjhl.nz/">James Thompson</a></dd>
+          </dl>
           <p>
-            The tree is deliberately simple. Real decisions overlap, paths bend and double back, and many
-            people shape what happens next.
+            This project is currently in the process of the scoping stage and has not yet been fully
+            scoped or committed to. Current content is majority my work yet has been shaped and
+            informed by conversations with others in AI safety around New Zealand.
           </p>
         </div>
       </aside>

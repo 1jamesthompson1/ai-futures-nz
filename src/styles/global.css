@@ -678,7 +678,7 @@ svg {
 .about-prose {
   max-width: 700px;
 }
-.about-lead {
+.about-prose > p:first-child {
   margin-bottom: 1.4rem;
   color: var(--ink);
   font-size: clamp(1.14rem, 1.8vw, 1.28rem);
@@ -697,20 +697,56 @@ svg {
   padding-top: 11px;
   border-top: 2px solid var(--ink);
 }
+.side-block h2,
+.side-block .node-label {
+  margin: 0 0 7px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
 .side-block > p:not(.node-label) {
   color: var(--ink-soft);
   font-size: 0.9rem;
   line-height: 1.62;
 }
-.side-block > p a {
+.side-block a {
   color: var(--ink);
   font-weight: 500;
   text-decoration: underline;
   text-decoration-color: var(--line-strong);
   text-underline-offset: 3px;
 }
-.side-block > p a:hover {
+.side-block a:hover {
   text-decoration-color: var(--ink);
+}
+.side-block dl {
+  margin: 12px 0 0;
+}
+.side-block dt {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.side-block dd {
+  margin: 4px 0 10px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.side-block dd:last-child {
+  margin-bottom: 0;
+}
+.side-block dl + p {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
 }
 .side-status {
   margin: 14px 0 0;
@@ -797,7 +833,8 @@ svg {
   font-family: var(--font-mono);
   font-size: 0.82em;
 }
-.footnote-back {
+.footnote-back,
+.prose [data-footnote-backref] {
   margin-left: 4px;
   text-decoration: none;
 }
@@ -865,7 +902,7 @@ svg {
   }
   .about-aside {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     gap: 28px;
   }
 }
